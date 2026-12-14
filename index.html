@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IS-INFO • Gestion d'écolage — Démo</title>
+  <meta name="description" content="Démo interactive de l'application de gestion des paiements d'écolage IS-INFO.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="assets/logo-isinfo.png" alt="IS-INFO">
+        <div><strong>IS-INFO</strong><span>Gestion d'écolage</span></div>
+      </div>
+      <div class="demo-badge">MODE DÉMO</div>
+      <nav id="nav">
+        <button class="nav-item active" data-page="dashboard"><span>⌂</span> Tableau de bord</button>
+        <button class="nav-item" data-page="students"><span>♙</span> Étudiants</button>
+        <button class="nav-item" data-page="payments"><span>₳</span> Paiements</button>
+        <button class="nav-item" data-page="receipts"><span>▣</span> Reçus</button>
+        <button class="nav-item" data-page="reports"><span>▥</span> Rapports</button>
+        <button class="nav-item" data-page="settings"><span>⚙</span> Paramétrage</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="security"><span>●</span> Démonstration sécurisée</div>
+        <small>Données fictives — aucune donnée réelle.</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <button class="mobile-menu" id="mobileMenu">☰</button>
+          <p class="eyebrow">APPLICATION WEB</p>
+          <h1 id="pageTitle">Tableau de bord</h1>
+        </div>
+        <div class="top-actions">
+          <div class="search-mini"><span>⌕</span><input id="globalSearch" placeholder="Rechercher..." /></div>
+          <button class="icon-btn" id="bell" title="Notifications">♢<i></i></button>
+          <div class="profile"><div class="avatar">AD</div><div><strong>Administrateur</strong><small>IS-INFO</small></div></div>
+        </div>
+      </header>
+
+      <section id="content"></section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <button class="modal-close" id="modalClose">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+<script>
+const state = {
+  students: [
+    {id:"IS-2026-001", name:"Andry Rakoto", level:"L1", field:"Informatique de gestion", status:"À jour", amount:1200000},
+    {id:"IS-2026-002", name:"Miora Randria", level:"L2", field:"Informatique de gestion", status:"Partiel", amount:850000},
+    {id:"IS-2026-003", name:"Toky Raveloson", level:"L3", field:"Réseaux & systèmes", status:"À jour", amount:1400000},
+    {id:"IS-2026-004", name:"Fara Razafindrakoto", level:"L1", field:"Comptabilité", status:"Impayé", amount:0},
+    {id:"IS-2026-005", name:"Nina Andriamihaja", level:"L2", field:"Marketing digital", status:"À jour", amount:1100000},
+    {id:"IS-2026-006", name:"Hery Rakotomalala", level:"L3", field:"Informatique de gestion", status:"Partiel", amount:700000}
+  ],
+  payments: [
+    {ref:"PAY-2026-018", student:"Andry Rakoto", date:"14/12/2026", amount:400000, method:"Espèces", status:"Validé"},
+    {ref:"PAY-2026-017", student:"Miora Randria", date:"13/12/2026", amount:250000, method:"Mobile Money", status:"Validé"},
+    {ref:"PAY-2026-016", student:"Toky Raveloson", date:"12/12/2026", amount:500000, method:"Virement", status:"Validé"},
+    {ref:"PAY-2026-015", student:"Nina Andriamihaja", date:"11/12/2026", amount:350000, method:"Espèces", status:"Validé"},
+    {ref:"PAY-2026-014", student:"Hery Rakotomalala", date:"10/12/2026", amount:200000, method:"Mobile Money", status:"Validé"}
+  ],
+  levels:["L1","L2","L3","M1","M2"],
+  fields:["Informatique de gestion","Réseaux & systèmes","Comptabilité","Marketing digital"],
+  tariffs:[["L1","1 200 000 Ar"],["L2","1 350 000 Ar"],["L3","1 500 000 Ar"],["M1","1 800 000 Ar"]]
+};
+
+const money = n => new Intl.NumberFormat("fr-FR").format(n).replace(/\u202f/g," ")+" Ar";
+const content = document.getElementById("content");
+const title = document.getElementById("pageTitle");
+const toast = msg => { const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2600); };
+
+function render(page="dashboard"){
+  document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+  const titles={dashboard:"Tableau de bord",students:"Étudiants",payments:"Paiements",receipts:"Reçus",reports:"Rapports",settings:"Paramétrage"};
+  title.textContent=titles[page];
+  if(page==="dashboard") dashboard();
+  if(page==="students") students();
+  if(page==="payments") payments();
+  if(page==="receipts") receipts();
+  if(page==="reports") reports();
+  if(page==="settings") settings();
+}
+
+function dashboard(){
+  const total=state.payments.reduce((s,p)=>s+p.amount,0);
+  content.innerHTML=`
+    <div class="welcome"><div><span class="pill">ANNÉE 2026–2027</span><h2>Bonjour, Administrateur 👋</h2><p>Voici la synthèse de votre activité de gestion d'écolage.</p></div><button class="primary" onclick="openPayment()">＋ Nouveau paiement</button></div>
+    <div class="cards">
+      <div class="stat-card"><div class="stat-icon purple">♙</div><div><span>Étudiants inscrits</span><strong>248</strong><small class="up">+12 ce mois</small></div></div>
+      <div class="stat-card"><div class="stat-icon green">₳</div><div><span>Total encaissé</span><strong>${money(total)}</strong><small class="up">+8,4% vs mois dernier</small></div></div>
+      <div class="stat-card"><div class="stat-icon orange">◷</div><div><span>Reste à recouvrer</span><strong>18 450 000 Ar</strong><small class="warn">32 dossiers concernés</small></div></div>
+      <div class="stat-card"><div class="stat-icon blue">✓</div><div><span>Taux de paiement</span><strong>82,6%</strong><small class="up">+4,2 points</small></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="panel chart-panel"><div class="panel-head"><div><h3>Évolution des paiements</h3><p>Encaissements mensuels</p></div><select><option>2026–2027</option></select></div>
+        <div class="chart"><div class="y-labels"><span>4M</span><span>3M</span><span>2M</span><span>1M</span><span>0</span></div><div class="bars">${[45,58,40,72,62,86,68,92,78,100,82,94].map((v,i)=>`<div class="bar-col"><div class="bar" style="height:${v}%"><b>${i+1}</b></div><span>${["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Aoû","Sep","Oct","Nov","Déc"][i]}</span></div>`).join("")}</div></div>
+      </div>
+      <div class="panel"><div class="panel-head"><div><h3>Derniers paiements</h3><p>Activité récente</p></div><button class="link-btn" onclick="render('payments')">Voir tout →</button></div>
+        <div class="mini-list">${state.payments.slice(0,4).map(p=>`<div class="mini-row"><div class="avatar small">${initials(p.student)}</div><div><strong>${p.student}</strong><small>${p.date} · ${p.method}</small></div><b>${money(p.amount)}</b></div>`).join("")}</div>
+      </div>
+    </div>
+    <div class="panel"><div class="panel-head"><div><h3>Suivi des étudiants</h3><p>État des règlements</p></div><button class="link-btn" onclick="render('students')">Gérer les étudiants →</button></div>
+      <div class="progress-grid"><div><span>À jour</span><strong>78%</strong><div class="progress"><i style="width:78%"></i></div></div><div><span>Paiement partiel</span><strong>13%</strong><div class="progress orange"><i style="width:13%"></i></div></div><div><span>Impayé</span><strong>9%</strong><div class="progress red"><i style="width:9%"></i></div></div></div>
+    </div>`;
+}
+function initials(n){return n.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase()}
+function students(){
+ content.innerHTML=`<div class="page-actions"><div><p class="muted">Gestion des inscriptions</p><h2>Liste des étudiants</h2></div><button class="primary" onclick="openStudent()">＋ Ajouter un étudiant</button></div>
+ <div class="toolbar"><div class="searchbox">⌕ <input id="studentSearch" placeholder="Rechercher par nom ou matricule..." oninput="filterStudents()"></div><select id="levelFilter" onchange="filterStudents()"><option value="">Tous les niveaux</option>${state.levels.map(x=>`<option>${x}</option>`).join("")}</select><select><option>Toutes les filières</option>${state.fields.map(x=>`<option>${x}</option>`).join("")}</select></div>
+ <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Étudiant</th><th>Niveau</th><th>Filière</th><th>Statut</th><th>Versé</th><th></th></tr></thead><tbody id="studentRows">${studentRows(state.students)}</tbody></table></div></div>`;
+}
+function studentRows(list){return list.map(s=>`<tr><td><div class="person"><div class="avatar">${initials(s.name)}</div><div><strong>${s.name}</strong><small>${s.id}</small></div></div></td><td>${s.level}</td><td>${s.field}</td><td><span class="status ${s.status==='À jour'?'ok':s.status==='Partiel'?'partial':'late'}">${s.status}</span></td><td><strong>${money(s.amount)}</strong></td><td><button class="dots" onclick="openStudent('${s.id}')">•••</button></td></tr>`).join("")}
+function filterStudents(){const q=(document.getElementById("studentSearch")?.value||"").toLowerCase(), l=document.getElementById("levelFilter")?.value||""; const a=state.students.filter(s=>(s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q))&&(!l||s.level===l)); document.getElementById("studentRows").innerHTML=studentRows(a);}
+
+function payments(){
+ content.innerHTML=`<div class="page-actions"><div><p class="muted">Suivi financier</p><h2>Journal des paiements</h2></div><button class="primary" onclick="openPayment()">＋ Enregistrer un paiement</button></div>
+ <div class="cards compact"><div class="stat-card"><div class="stat-icon green">₳</div><div><span>Encaissé</span><strong>1 700 000 Ar</strong></div></div><div class="stat-card"><div class="stat-icon orange">◷</div><div><span>En attente</span><strong>18 450 000 Ar</strong></div></div><div class="stat-card"><div class="stat-icon blue">▣</div><div><span>Transactions</span><strong>${state.payments.length}</strong></div></div></div>
+ <div class="panel table-panel"><div class="toolbar"><div class="searchbox">⌕ <input id="paySearch" placeholder="Rechercher un paiement..." oninput="filterPayments()"></div><select><option>Tous les modes</option><option>Espèces</option><option>Mobile Money</option><option>Virement</option></select><button class="secondary" onclick="toast('Export CSV simulé avec succès')">↓ Exporter</button></div><div class="table-wrap"><table><thead><tr><th>Référence</th><th>Étudiant</th><th>Date</th><th>Mode</th><th>Montant</th><th>Statut</th><th></th></tr></thead><tbody id="paymentRows">${paymentRows(state.payments)}</tbody></table></div></div>`;
+}
+function paymentRows(list){return list.map(p=>`<tr><td><strong>${p.ref}</strong></td><td>${p.student}</td><td>${p.date}</td><td>${p.method}</td><td><strong>${money(p.amount)}</strong></td><td><span class="status ok">${p.status}</span></td><td><button class="dots" onclick="openReceipt('${p.ref}')">Voir</button></td></tr>`).join("")}
+function filterPayments(){const q=(document.getElementById("paySearch")?.value||"").toLowerCase(); document.getElementById("paymentRows").innerHTML=paymentRows(state.payments.filter(p=>Object.values(p).some(v=>String(v).toLowerCase().includes(q))))}
+
+function receipts(){
+ content.innerHTML=`<div class="page-actions"><div><p class="muted">Documents</p><h2>Reçus de paiement</h2></div><button class="secondary" onclick="toast('Impression de la liste simulée')">▣ Imprimer</button></div>
+ <div class="receipt-grid">${state.payments.map(p=>`<div class="receipt-card"><div class="receipt-top"><div class="receipt-mark">IS</div><span class="status ok">Validé</span></div><h3>${p.ref}</h3><p>${p.student}</p><div class="receipt-amount">${money(p.amount)}</div><small>${p.date} · ${p.method}</small><button class="secondary full" onclick="openReceipt('${p.ref}')">Voir le reçu</button></div>`).join("")}</div>`;
+}
+function reports(){
+ content.innerHTML=`<div class="page-actions"><div><p class="muted">Analyse & édition</p><h2>Rapports</h2></div><button class="primary" onclick="toast('Rapport PDF préparé pour impression')">↓ Générer PDF</button></div>
+ <div class="report-grid"><div class="panel"><h3>Effectifs par niveau</h3><div class="report-bars">${[["L1",96],["L2",78],["L3",54],["M1",20]].map(x=>`<div class="rbar"><div><span>${x[0]}</span><b>${x[1]}</b></div><i><em style="width:${x[1]}%"></em></i></div>`).join("")}</div></div>
+ <div class="panel"><h3>État des paiements</h3><div class="donut-wrap"><div class="donut"><div>82,6%<small>réglé</small></div></div><div class="legend"><span><i class="dot green-dot"></i> À jour <b>194</b></span><span><i class="dot orange-dot"></i> Partiel <b>32</b></span><span><i class="dot red-dot"></i> Impayé <b>22</b></span></div></div></div></div>
+ <div class="panel"><div class="panel-head"><div><h3>Rapports disponibles</h3><p>Documents prêts à être générés</p></div></div><div class="report-list">${["État des paiements","Liste des impayés","Effectifs par niveau","Journal des transactions"].map((x,i)=>`<div><div class="file-icon">PDF</div><div><strong>${x}</strong><small>Mis à jour aujourd'hui</small></div><button class="secondary" onclick="toast('${x} : génération simulée')">Générer</button></div>`).join("")}</div></div>`;
+}
+function settings(){
+ content.innerHTML=`<div class="page-actions"><div><p class="muted">Configuration</p><h2>Paramétrage</h2></div><button class="primary" onclick="toast('Paramètres enregistrés')">Enregistrer les modifications</button></div>
+ <div class="settings-grid"><div class="panel"><h3>Année universitaire</h3><p>Définissez l'année active.</p><select class="wide"><option>2026 – 2027</option><option>2025 – 2026</option></select></div><div class="panel"><h3>Niveaux</h3><p>Liste des niveaux disponibles.</p><div class="chips">${state.levels.map(x=>`<span>${x}</span>`).join("")}<button onclick="toast('Nouveau niveau ajouté en mode démo')">＋</button></div></div><div class="panel wide-panel"><h3>Filières</h3><p>Filières proposées par l'établissement.</p><div class="settings-table">${state.fields.map((x,i)=>`<div><span>${String(i+1).padStart(2,"0")}</span><strong>${x}</strong><button onclick="toast('Modification simulée')">Modifier</button></div>`).join("")}</div></div><div class="panel wide-panel"><h3>Tarifs</h3><p>Tarifs d'écolage par niveau.</p><div class="settings-table">${state.tariffs.map(x=>`<div><span>${x[0]}</span><strong>${x[1]}</strong><button onclick="toast('Tarif modifiable en mode démo')">Modifier</button></div>`).join("")}</div></div></div>`;
+}
+function openStudent(id){
+ const s=state.students.find(x=>x.id===id);
+ document.getElementById("modalContent").innerHTML=`<div class="modal-head"><span class="modal-kicker">FICHE ÉTUDIANT</span><h2>${s?s.name:"Nouvel étudiant"}</h2><p>${s?s.id:"Créer un dossier de démonstration"}</p></div><div class="form-grid"><label>Nom complet<input value="${s?s.name:""}" placeholder="Nom et prénom"></label><label>Matricule<input value="${s?s.id:"IS-2026-007"}"></label><label>Niveau<select>${state.levels.map(x=>`<option ${s?.level===x?"selected":""}>${x}</option>`).join("")}</select></label><label>Filière<select>${state.fields.map(x=>`<option ${s?.field===x?"selected":""}>${x}</option>`).join("")}</select></label></div><button class="primary full" onclick="closeModal();toast('Étudiant enregistré en mode démo')">Enregistrer</button>`;
+ showModal();
+}
+function openPayment(){
+ document.getElementById("modalContent").innerHTML=`<div class="modal-head"><span class="modal-kicker">NOUVELLE TRANSACTION</span><h2>Enregistrer un paiement</h2><p>Cette action est simulée dans la démo.</p></div><div class="form-grid"><label>Étudiant<select>${state.students.map(x=>`<option>${x.name} — ${x.id}</option>`).join("")}</select></label><label>Montant<input type="number" value="250000"></label><label>Date<input type="date" value="2026-12-14"></label><label>Mode<select><option>Espèces</option><option>Mobile Money</option><option>Virement</option></select></label></div><button class="primary full" onclick="closeModal();toast('Paiement enregistré avec succès')">Valider le paiement</button>`;
+ showModal();
+}
+function openReceipt(ref){
+ const p=state.payments.find(x=>x.ref===ref);
+ document.getElementById("modalContent").innerHTML=`<div class="print-receipt"><div class="receipt-brand"><img src="assets/logo-isinfo.png"><span>REÇU DE PAIEMENT</span></div><div class="receipt-number">${p.ref}</div><h2>${p.student}</h2><div class="receipt-line"><span>Date</span><b>${p.date}</b></div><div class="receipt-line"><span>Mode de paiement</span><b>${p.method}</b></div><div class="receipt-total"><span>Montant versé</span><strong>${money(p.amount)}</strong></div><p class="receipt-note">Document de démonstration — données fictives.</p><button class="primary full" onclick="toast('Impression du reçu simulée')">Imprimer le reçu</button></div>`;
+ showModal();
+}
+function showModal(){document.getElementById("modalBackdrop").classList.add("show")}
+function closeModal(){document.getElementById("modalBackdrop").classList.remove("show")}
+document.getElementById("modalClose").onclick=closeModal;
+document.getElementById("modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")closeModal()});
+document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>render(b.dataset.page)));
+document.getElementById("bell").onclick=()=>toast("3 notifications de démonstration");
+document.getElementById("globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){render("students");setTimeout(()=>{document.getElementById("studentSearch").value=e.target.value;filterStudents()},50)}});
+document.getElementById("mobileMenu").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");
+render();
+</script>
+</body>
+</html>
